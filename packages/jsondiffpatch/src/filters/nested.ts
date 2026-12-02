@@ -51,7 +51,10 @@ export const objectsDiffFilter: Filter<DiffContext> = (context) => {
 		if (propertyFilter && !propertyFilter(name, context)) {
 			continue;
 		}
-		const child = new DiffContext(left[name], right[name]);
+		const rightValue = Object.prototype.hasOwnProperty.call(right, name)
+			? right[name]
+			: undefined;
+		const child = new DiffContext(left[name], rightValue);
 		context.push(child, name);
 	}
 	for (const name in right) {
@@ -61,7 +64,7 @@ export const objectsDiffFilter: Filter<DiffContext> = (context) => {
 		if (propertyFilter && !propertyFilter(name, context)) {
 			continue;
 		}
-		if (typeof left[name] === "undefined") {
+		if (!Object.prototype.hasOwnProperty.call(left, name)) {
 			const child = new DiffContext(undefined, right[name]);
 			context.push(child, name);
 		}
