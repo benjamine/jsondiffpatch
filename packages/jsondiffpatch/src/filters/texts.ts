@@ -121,6 +121,7 @@ patchFilter.filterName = "texts";
 const textDeltaReverse = (delta: string) => {
 	const headerRegex = /^@@ +-(\d+),(\d+) +\+(\d+),(\d+) +@@$/;
 	const lines = delta.split("\n");
+	let offset = 0;
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i];
 		if (line === undefined) continue;
@@ -129,9 +130,11 @@ const textDeltaReverse = (delta: string) => {
 			const header = headerRegex.exec(line);
 			if (header !== null) {
 				const lineHeader = i;
-				// fix header
+				// Hunk positions include earlier forward edits. Reversing those
+				// edits changes the positions where subsequent hunks apply.
 				lines[lineHeader] =
-					`@@ -${header[3]},${header[4]} +${header[1]},${header[2]} @@`;
+					`@@ -${Number(header[3]) + offset},${header[4]} +${Number(header[1]) + offset},${header[2]} @@`;
+				offset += Number(header[2]) - Number(header[4]);
 			}
 		} else if (lineStart === "+") {
 			lines[i] = `-${lines[i]?.slice(1)}`;
