@@ -215,11 +215,11 @@ describe("jsonpatch", () => {
 			[
 				removeOp("/7"),
 				removeOp("/4"),
-				moveOp("/4", "/1"),
-				moveOp("/2", "/4"),
-				moveOp("/8", "/3"),
-				moveOp("/9", "/5"),
-				moveOp("/10", "/6"),
+				moveOp("/4", "/2"),
+				moveOp("/8", "/4"),
+				moveOp("/9", "/6"),
+				moveOp("/10", "/7"),
+				moveOp("/1", "/7"),
 				addOp("/2", 102),
 				addOp("/8", 101),
 			],
@@ -238,8 +238,8 @@ describe("jsonpatch", () => {
 				moveOp("/5", "/1"),
 				moveOp("/9", "/2"),
 				moveOp("/9", "/4"),
+				moveOp("/7", "/9"),
 				moveOp("/6", "/9"),
-				moveOp("/6", "/8"),
 				addOp("/0", 103),
 				addOp("/5", 104),
 				addOp("/8", 105),
@@ -254,14 +254,14 @@ describe("jsonpatch", () => {
 			[9, 10, 106, 12, 104, 4, 7, 2, 8, 6, 3, 105, 0, 11, 5],
 			[
 				removeOp("/1"),
-				moveOp("/8", "/0"),
-				moveOp("/9", "/1"),
-				moveOp("/11", "/2"),
-				moveOp("/7", "/11"),
-				moveOp("/3", "/9"),
-				moveOp("/4", "/8"),
-				moveOp("/5", "/7"),
-				moveOp("/3", "/5"),
+				moveOp("/8", "/3"),
+				moveOp("/9", "/4"),
+				moveOp("/11", "/5"),
+				moveOp("/1", "/9"),
+				moveOp("/7", "/10"),
+				moveOp("/1", "/10"),
+				moveOp("/0", "/10"),
+				moveOp("/4", "/11"),
 				addOp("/2", 106),
 				addOp("/4", 104),
 				addOp("/11", 105),
@@ -273,7 +273,7 @@ describe("jsonpatch", () => {
 		expectJSONPatch(
 			[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
 			[0, 2, 3, 4, 5, 11, 6, 7, 1, 8, 9, 10, 12],
-			[moveOp("/1", "/7"), moveOp("/11", "/5")],
+			[moveOp("/11", "/6"), moveOp("/1", "/8")],
 		);
 	});
 
@@ -282,10 +282,10 @@ describe("jsonpatch", () => {
 			[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
 			[0, 2, 4, 5, 11, 6, 3, 10, 7, 1, 8, 9, 12],
 			[
-				moveOp("/1", "/7"),
-				moveOp("/2", "/5"),
-				moveOp("/11", "/4"),
-				moveOp("/11", "/7"),
+				moveOp("/11", "/6"),
+				moveOp("/3", "/7"),
+				moveOp("/11", "/8"),
+				moveOp("/1", "/9"),
 			],
 		);
 	});
@@ -358,6 +358,46 @@ describe("jsonpatch", () => {
 			},
 		});
 		expectJSONPatch(before, after, diff);
+	});
+
+	it("should sort interleaved moves without repeated corrective moves - #448", () => {
+		const before = [
+			13, 15, 4, 12, 0, 5, 9, 14, 3, 8, 1, 17, 24, 26, 10, 19, 2, 6, 7, 18, 25,
+			23, 22, 11, 16, 21, 27, 20,
+		];
+		const after = [...before].sort((a, b) => a - b);
+		const diff = instance.diff(before, after);
+		const ops = formatter.format(diff);
+		const patched = [...before];
+		formatter.patch(patched, ops);
+		expect(patched).toEqual(after);
+		expect(ops.length).toBeLessThanOrEqual(before.length);
+	});
+
+	it("should apply every permutation of six items", () => {
+		function* permutations(items: number[]): Generator<number[]> {
+			if (items.length === 0) {
+				yield [];
+				return;
+			}
+			for (let i = 0; i < items.length; i++) {
+				const rest = items.filter((_, index) => index !== i);
+				for (const tail of permutations(rest)) {
+					yield [items[i] as number, ...tail];
+				}
+			}
+		}
+		const before = [0, 1, 2, 3, 4, 5];
+		for (const after of permutations(before)) {
+			const diff = instance.diff(before, after);
+			const originalDiff = jsondiffpatch.clone(diff);
+			const ops = formatter.format(diff);
+			const patched = [...before];
+			formatter.patch(patched, ops);
+			expect(patched).toEqual(after);
+			expect(diff).toEqual(originalDiff);
+			expect(ops.length).toBeLessThanOrEqual(before.length);
+		}
 	});
 
 	it("should escape the property name", () => {
