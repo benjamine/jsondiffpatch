@@ -71,6 +71,39 @@ describe("jsonpatch", () => {
 		expect(modifiedBefore).toEqual({ a: 1 });
 	});
 
+	it("rolls back a middle insertion without deleting the next item", () => {
+		const target = { list: [1, 2] };
+		expect(() =>
+			formatter.patch(target, [addOp("/list/1", 3), removeOp("/absent/0")]),
+		).toThrow(/cannot find/);
+		expect(target).toStrictEqual({ list: [1, 2] });
+	});
+
+	it("rolls back an array move when a later operation fails", () => {
+		const target = { list: [1, 2, 3] };
+		expect(() =>
+			formatter.patch(target, [
+				moveOp("/list/2", "/list/0"),
+				removeOp("/absent/0"),
+			]),
+		).toThrow(/cannot find/);
+		expect(target).toStrictEqual({ list: [1, 2, 3] });
+	});
+
+	it.each(["move", "copy"] as const)(
+		"restores an overwritten property when rolling back %s",
+		(op) => {
+			const target = { source: 1, destination: 2 };
+			expect(() =>
+				formatter.patch(target, [
+					{ op, from: "/source", path: "/destination" },
+					removeOp("/absent/0"),
+				]),
+			).toThrow(/cannot find/);
+			expect(target).toStrictEqual({ source: 1, destination: 2 });
+		},
+	);
+
 	it("should return empty format for empty diff", () => {
 		expectJSONPatch([], [], []);
 	});

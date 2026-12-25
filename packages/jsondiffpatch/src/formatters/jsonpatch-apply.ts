@@ -86,6 +86,7 @@ const rollback = (
 		for (const { op, result } of log.reverse()) {
 			switch (op.op) {
 				case "add":
+				case "copy":
 					unadd(target, op.path, result);
 					break;
 				case "remove":
@@ -94,19 +95,18 @@ const rollback = (
 				case "replace":
 					replace(target, op.path, result);
 					break;
-				case "move":
-					remove(target, op.path);
+				case "move": {
+					const value = get(target, op.path);
+					unadd(target, op.path, result);
 					try {
-						add(target, op.from, result);
+						add(target, op.from, value);
 					} catch (error) {
 						// 2nd step failed, rollback 1st step
-						add(target, op.path, result);
+						add(target, op.path, value);
 						throw error;
 					}
 					break;
-				case "copy":
-					remove(target, op.path);
-					break;
+				}
 				case "test":
 					// test op does not change the target
 					break;
@@ -273,6 +273,7 @@ const unadd = (obj: unknown, path: string, previousValue: unknown) => {
 		}
 		// remove from index
 		parent.splice(index, 1);
+		return;
 	}
 	if (typeof parent !== "object" || parent === null) {
 		throw new Error(
@@ -333,7 +334,7 @@ const move = (obj: unknown, path: string, from: string) => {
 	}
 	const value = remove(obj, from);
 	try {
-		add(obj, path, value);
+		return add(obj, path, value);
 	} catch (error) {
 		// 2nd step failed, rollback 1st step. keep this 2-step operation atomic
 		add(obj, from, value);
