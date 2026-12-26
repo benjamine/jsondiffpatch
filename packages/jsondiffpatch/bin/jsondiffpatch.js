@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import * as consoleFormatter from "../lib/formatters/console.js";
 import * as jsonpatchFormatter from "../lib/formatters/jsonpatch.js";
 import { create } from "../lib/with-text-diffs.js";
@@ -32,7 +32,9 @@ for (const arg of args) {
 
 const usage = () => {
 	return `usage: jsondiffpatch left.json right.json
-  note: http and https URLs are also supported
+       jsondiffpatch patch original.json delta.json output.json
+  note: http and https URLs are also supported as inputs
+  use --format=json to create a delta for the patch command
 
 flags:
     --format=console       (default) print a readable colorized diff
@@ -104,7 +106,13 @@ function getJson(path) {
 
 const jsondiffpatch = createInstance();
 
-if (files.length !== 2 || flags["--help"]) {
+if (files[0] === "patch" && files.length === 4 && !flags["--help"]) {
+	const [, original, delta, output] = files;
+	Promise.all([original, delta].map(getJson)).then(([left, changes]) => {
+		const result = jsondiffpatch.patch(left, changes);
+		writeFileSync(output, JSON.stringify(result, null, 2));
+	});
+} else if (files.length !== 2 || flags["--help"]) {
 	console.log(usage());
 	const delta = jsondiffpatch.diff(
 		{
