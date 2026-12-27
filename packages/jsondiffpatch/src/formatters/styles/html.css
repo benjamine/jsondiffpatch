@@ -86,6 +86,11 @@ ul.jsondiffpatch-delta {
 .jsondiffpatch-value {
 	display: inline-block;
 }
+/* Let subsequent lines of an unchanged value start at the property's left edge. */
+.jsondiffpatch-unchanged > .jsondiffpatch-value,
+.jsondiffpatch-unchanged > .jsondiffpatch-value > pre {
+	display: inline;
+}
 .jsondiffpatch-property-name {
 	display: inline-block;
 	padding-right: 5px;
