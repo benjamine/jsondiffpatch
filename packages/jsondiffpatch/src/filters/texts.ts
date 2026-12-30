@@ -77,7 +77,7 @@ export const diffFilter: Filter<DiffContext> = function textsDiffFilter(
 	}
 	const left = context.left as string;
 	const right = context.right as string;
-	const minLength = context.options?.textDiff?.minLength || DEFAULT_MIN_LENGTH;
+	const minLength = context.options?.textDiff?.minLength ?? DEFAULT_MIN_LENGTH;
 	if (left.length < minLength || right.length < minLength) {
 		context.setResult([left, right]).exit();
 		return;
