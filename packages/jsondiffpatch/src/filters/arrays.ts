@@ -65,10 +65,13 @@ function matchItems(
 		// no way to match objects was provided, try match by position
 		return context.matchByPosition && index1 === index2;
 	}
+	if (value1 === null || value2 === null) {
+		return false;
+	}
 	context.hashCache1 = context.hashCache1 || [];
 	let hash1 = context.hashCache1[index1];
 	if (typeof hash1 === "undefined") {
-		context.hashCache1[index1] = hash1 = objectHash(value1 as object, index1);
+		context.hashCache1[index1] = hash1 = objectHash(value1, index1);
 	}
 	if (typeof hash1 === "undefined") {
 		return false;
@@ -76,7 +79,7 @@ function matchItems(
 	context.hashCache2 = context.hashCache2 || [];
 	let hash2 = context.hashCache2[index2];
 	if (typeof hash2 === "undefined") {
-		context.hashCache2[index2] = hash2 = objectHash(value2 as object, index2);
+		context.hashCache2[index2] = hash2 = objectHash(value2, index2);
 	}
 	if (typeof hash2 === "undefined") {
 		return false;

@@ -815,6 +815,18 @@ const objects: ExampleGroup = [
 
 const arrays: ExampleGroup = [
 	{
+		name: "null and an object with a custom objectHash",
+		options: {
+			objectHash(obj: { id?: string }) {
+				return obj.id;
+			},
+		},
+		left: [null],
+		right: [{ id: "a" }],
+		delta: { _t: "a", _0: [null, 0, 0], 0: [{ id: "a" }] },
+		reverse: { _t: "a", _0: [{ id: "a" }, 0, 0], 0: [null] },
+	},
+	{
 		name: "simple values",
 		left: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 		right: [1, 3, 4, 5, 8, 9, 9.1, 10],
