@@ -576,6 +576,14 @@ todo el Universo).`;
 
 const text: ExampleGroup = [
 	{
+		name: "zero minLength allows text diffs from an empty string",
+		options: { textDiff: { diffMatchPatch: diff_match_patch, minLength: 0 } },
+		left: "",
+		right: "red",
+		delta: ["@@ -0,0 +1,3 @@\n+red\n", 0, 2],
+		reverse: ["@@ -1,3 +0,0 @@\n-red\n", 0, 2],
+	},
+	{
 		left: shortText,
 		right: largeText,
 		delta: [shortText, largeText],
