@@ -11,6 +11,31 @@ describe("jsondiffpatch", () => {
 	});
 });
 
+describe("dateReviver", () => {
+	it.each([
+		["2024-01-01T00:30:00+05:45", "2023-12-31T18:45:00.000Z"],
+		["2023-12-31T23:45:00.1-03:30", "2024-01-01T03:15:00.100Z"],
+		["2024-01-01T00:00:00.123456Z", "2024-01-01T00:00:00.123Z"],
+		["0000-02-29T00:00:00.050Z", "0000-02-29T00:00:00.050Z"],
+	])("revives the instant represented by %s", (input, expected) => {
+		const date = JSON.parse(JSON.stringify(input), jsondiffpatch.dateReviver);
+		expect(date).toEqual(new Date(expected));
+	});
+
+	it("leaves invalid offsets, unzoned dates and non-string values alone", () => {
+		const values = [
+			"2024-01-01T00:00:00+25:00",
+			"2024-01-01",
+			"2024-01-01T00:00:00",
+			null,
+			0,
+		];
+		expect(
+			JSON.parse(JSON.stringify(values), jsondiffpatch.dateReviver),
+		).toEqual(values);
+	});
+});
+
 const DiffPatcher = jsondiffpatch.DiffPatcher;
 
 const valueDescription = (value: unknown) => {
